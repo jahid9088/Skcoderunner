@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Sketchware Overlay Runtime Tester</title>
+<title>Sketchware Overlay HTML Tester</title>
 
 <style>
 *{box-sizing:border-box}
@@ -73,7 +73,7 @@ html,body{
     align-items:center;
     overflow-x:auto;
     padding:5px 7px;
-    background:rgba(2,6,23,.92);
+    background:rgba(2,6,23,.94);
     border-bottom:1px solid rgba(34,211,238,.25);
 }
 .routeBtn{
@@ -87,12 +87,48 @@ html,body{
     background:#020617;
     white-space:nowrap;
 }
-#siteFrame{
+.routeBtn.active{
+    color:#02111d;
+    background:linear-gradient(135deg,#22d3ee,#00ff94);
+}
+#simBar{
     position:fixed;
     top:100px;
     left:0;
+    right:0;
+    min-height:46px;
+    z-index:2147482300;
+    display:flex;
+    gap:6px;
+    align-items:center;
+    overflow-x:auto;
+    padding:6px 7px;
+    background:rgba(2,6,23,.90);
+    border-bottom:1px solid rgba(34,211,238,.22);
+}
+.simInput{
+    height:32px;
+    min-width:92px;
+    border-radius:9px;
+    border:1px solid rgba(34,211,238,.35);
+    outline:none;
+    padding:0 9px;
+    color:#dffcff;
+    background:#020617;
+    font-size:11px;
+}
+.simLabel{
+    color:#dffcff;
+    font-size:10px;
+    font-weight:900;
+    white-space:nowrap;
+}
+#siteFrame{
+    position:fixed;
+    top:146px;
+    left:0;
     width:100%;
-    height:calc(100% - 100px);
+    height:calc(100% - 146px);
     border:0;
     background:#fff;
     z-index:1;
@@ -102,15 +138,15 @@ html,body{
     left:8px;
     right:8px;
     bottom:8px;
-    height:48%;
+    height:52%;
     z-index:2147482600;
     display:none;
     flex-direction:column;
     border-radius:16px;
     overflow:hidden;
-    background:rgba(2,6,23,.97);
+    background:rgba(2,6,23,.98);
     border:1px solid rgba(34,211,238,.45);
-    box-shadow:0 0 30px rgba(0,0,0,.65);
+    box-shadow:0 0 30px rgba(0,0,0,.70);
 }
 #codePanel.show{display:flex}
 #panelHead{
@@ -155,8 +191,33 @@ html,body{
     border-radius:12px;
     color:#dffcff;
     font-size:12px;
-    background:rgba(2,6,23,.94);
+    background:rgba(2,6,23,.95);
     border:1px solid rgba(34,211,238,.45);
+}
+#fakeDom{
+    position:fixed;
+    left:-20000px;
+    top:200px;
+    width:800px;
+    min-height:300px;
+    background:#fff;
+    color:#000;
+    z-index:-1;
+    opacity:.01;
+    pointer-events:none;
+}
+.switchBox{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    color:#dffcff;
+    font-size:10px;
+    font-weight:900;
+    white-space:nowrap;
+}
+.switchBox input{
+    width:16px;
+    height:16px;
 }
 </style>
 </head>
@@ -174,13 +235,26 @@ html,body{
 <div id="routeBar">
     <button class="routeBtn" data-url="https://jaiclub27.com/#/register">REGISTER</button>
     <button class="routeBtn" data-url="https://jaiclub27.com/#/login">LOGIN</button>
-    <button class="routeBtn" data-url="https://jaiclub27.com/#/">HOME #/</button>
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/">HOME</button>
     <button class="routeBtn" data-url="https://jaiclub27.com/#/main">MAIN</button>
     <button class="routeBtn" data-url="https://jaiclub27.com/#/wallet/Recharge">RECHARGE</button>
     <button class="routeBtn" data-url="https://jaiclub27.com/#/saasLottery/WinGo?gameCode=WinGo_30S&lottery=WinGo">WINGO 30S</button>
 </div>
 
+<div id="simBar">
+    <span class="simLabel">BALANCE</span>
+    <input class="simInput" id="balanceBox" value="500">
+    <span class="simLabel">PERIOD</span>
+    <input class="simInput" id="periodBox" value="12345">
+    <button class="btn dark" id="applySimBtn">APPLY</button>
+    <button class="btn dark" id="lowBalBtn">LOW ₹100</button>
+    <button class="btn dark" id="goodBalBtn">OK ₹500</button>
+    <label class="switchBox"><input type="checkbox" id="autoRunBox" checked> AUTO RUN</label>
+</div>
+
 <iframe id="siteFrame" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+
+<div id="fakeDom"></div>
 
 <div id="codePanel">
     <div id="panelHead">
@@ -214,14 +288,24 @@ try {
 
 <script>
 (function(){
-    var URL_KEY = "sw_test_saved_url_fixed_v3";
-    var CODE_KEY = "sw_test_saved_code_fixed_v3";
+    var URL_KEY = "dg_html_tester_url_v5";
+    var CODE_KEY = "dg_html_tester_code_v5";
+    var BAL_KEY = "dg_html_tester_balance_v5";
+    var PERIOD_KEY = "dg_html_tester_period_v5";
 
     var urlBox = document.getElementById("urlBox");
     var frame = document.getElementById("siteFrame");
     var codePanel = document.getElementById("codePanel");
     var codeBox = document.getElementById("codeBox");
     var toastBox = document.getElementById("toast");
+    var balanceBox = document.getElementById("balanceBox");
+    var periodBox = document.getElementById("periodBox");
+    var fakeDom = document.getElementById("fakeDom");
+    var autoRunBox = document.getElementById("autoRunBox");
+
+    window.__DG_TARGET_URL = "";
+    window.__DG_LAST_RUN_RAW = "";
+    window.__DG_RUN_LOCK = false;
 
     function toast(msg){
         toastBox.innerHTML = msg;
@@ -239,6 +323,77 @@ try {
         return u;
     }
 
+    function getHashFromUrl(u){
+        u = String(u || "");
+        var i = u.indexOf("#");
+        if(i < 0) return "";
+        return u.substring(i).toLowerCase();
+    }
+
+    function getPageName(u){
+        var h = getHashFromUrl(u);
+        if(h.indexOf("#/register") === 0) return "REGISTER PAGE";
+        if(h.indexOf("#/login") === 0) return "LOGIN PAGE";
+        if(h === "#/" || h.indexOf("#/main") === 0) return "MAIN HOME PAGE";
+        if(h.indexOf("#/wallet/recharge") === 0) return "WALLET RECHARGE PAGE";
+        if(h.indexOf("#/saaslottery/wingo") === 0) return "WINGO 30S PAGE";
+        if(h.indexOf("#/home/alllotterygames/wingo") === 0) return "WINGO PAGE";
+        return "UNKNOWN PAGE";
+    }
+
+    function updateRouteButtons(){
+        var u = String(window.__DG_TARGET_URL || "").toLowerCase();
+        document.querySelectorAll(".routeBtn").forEach(function(btn){
+            var bu = String(btn.getAttribute("data-url") || "").toLowerCase();
+            btn.classList.toggle("active", bu === u);
+        });
+    }
+
+    function buildFakeDom(){
+        var bal = String(balanceBox.value || "500").replace(/[^\d.]/g,"");
+        if(!bal) bal = "0";
+
+        var period = String(periodBox.value || "12345").replace(/\D/g,"");
+        if(!period) period = "12345";
+
+        var url = normalizeUrl(urlBox.value);
+        var page = getPageName(url);
+
+        fakeDom.innerHTML =
+            "<div id='fake-site-root'>" +
+                "<div class='navbar-right'>" +
+                    "<span class='amount'>₹" + bal + "</span>" +
+                "</div>" +
+
+                "<div class='money'>₹" + bal + "</div>" +
+                "<div class='balance'>Balance ₹" + bal + "</div>" +
+                "<div class='Balance'>Wallet Balance ₹" + bal + "</div>" +
+                "<div class='wallet'>Wallet Balance ₹" + bal + "</div>" +
+                "<div class='Wallet'>Available Balance ₹" + bal + "</div>" +
+                "<div id='balance'>Balance: ₹" + bal + "</div>" +
+                "<div id='wallet'>Wallet: ₹" + bal + "</div>" +
+
+                "<div class='period'>Period Number " + period + "</div>" +
+                "<div class='issue'>Issue " + period + "</div>" +
+                "<div class='period-number'>period number " + period + "</div>" +
+                "<div class='seq'>SEQ " + period + "</div>" +
+                "<div class='no'>No. " + period + "</div>" +
+
+                "<div class='pageText'>" +
+                    page + " " +
+                    " wallet balance " + bal +
+                    " balance " + bal +
+                    " issue " + period +
+                    " period number " + period +
+                    " seq " + period +
+                    " WinGo WinGo_30S gameCode=WinGo lottery=WinGo " +
+                "</div>" +
+            "</div>";
+
+        localStorage.setItem(BAL_KEY, bal);
+        localStorage.setItem(PERIOD_KEY, period);
+    }
+
     function setRuntimeUrl(u, loadFrame){
         u = normalizeUrl(u);
         urlBox.value = u;
@@ -248,43 +403,30 @@ try {
             history.replaceState(null, "", location.pathname + "?target=" + encodeURIComponent(u));
         }catch(e){}
 
+        buildFakeDom();
+        updateRouteButtons();
+
         if(loadFrame){
             frame.src = u;
         }
 
-        try{
-            if(typeof window.updateApp === "function"){
-                window.dgHidden = "";
-                window.dgLastState = "";
-                setTimeout(window.updateApp,120);
-            }
-        }catch(e){}
+        if(autoRunBox.checked){
+            scheduleAutoRun();
+        }
 
         return u;
     }
 
     function loadUrl(){
         var u = setRuntimeUrl(urlBox.value, true);
-        toast("Loaded + detector URL set: " + u);
+        toast("Loaded tester URL: " + u);
     }
 
     function saveUrl(){
         var u = setRuntimeUrl(urlBox.value, true);
-        localStorage.setItem(URL_KEY,u);
-        toast("URL saved + detector fixed");
+        localStorage.setItem(URL_KEY, u);
+        toast("URL saved");
     }
-
-    urlBox.addEventListener("input",function(){
-        setRuntimeUrl(urlBox.value,false);
-    });
-
-    document.querySelectorAll(".routeBtn").forEach(function(btn){
-        btn.onclick = function(){
-            var u = btn.getAttribute("data-url");
-            setRuntimeUrl(u,true);
-            toast("Route selected: " + btn.innerText);
-        };
-    });
 
     function removeOldOverlay(){
         try{
@@ -302,6 +444,16 @@ try {
             if(window.__dgScanTimer){
                 clearInterval(window.__dgScanTimer);
                 window.__dgScanTimer = null;
+            }
+
+            if(window.sumTimer){
+                clearInterval(window.sumTimer);
+                window.sumTimer = null;
+            }
+
+            if(window.__rxTimer){
+                clearInterval(window.__rxTimer);
+                window.__rxTimer = null;
             }
         }catch(e){}
     }
@@ -341,22 +493,22 @@ try {
         return { value: out, next: i };
     }
 
-    function extractDGJSFromJava(raw){
+    function extractStringVariable(raw, varName){
         var src = String(raw || "");
-        var keyIndex = src.indexOf("String DG_JS");
+        var keyIndex = src.indexOf("String " + varName);
 
         if(keyIndex < 0){
-            keyIndex = src.indexOf("final String DG_JS");
+            keyIndex = src.indexOf("final String " + varName);
         }
 
         if(keyIndex < 0){
-            throw new Error("String DG_JS nahi mila. Sirf JS paste hai to direct run hoga.");
+            return "";
         }
 
         var equalIndex = src.indexOf("=", keyIndex);
 
         if(equalIndex < 0){
-            throw new Error("DG_JS assignment '=' nahi mila.");
+            throw new Error(varName + " ke baad '=' nahi mila.");
         }
 
         var i = equalIndex + 1;
@@ -365,6 +517,8 @@ try {
 
         while(i < src.length){
             while(i < src.length && /\s/.test(src[i])) i++;
+
+            if(i >= src.length) break;
 
             if(src[i] === ";"){
                 break;
@@ -397,22 +551,29 @@ try {
             i++;
         }
 
-        if(!gotAnyString || !out.trim()){
-            throw new Error("DG_JS string empty ya invalid hai.");
-        }
-
-        return out;
+        return gotAnyString ? out : "";
     }
 
-    function getRunnableJS(raw){
+    function extractRunnableJS(raw){
         raw = String(raw || "").trim();
 
         if(!raw){
             throw new Error("Code box empty hai.");
         }
 
-        if(raw.indexOf("String DG_JS") >= 0 || raw.indexOf("final String DG_JS") >= 0){
-            return extractDGJSFromJava(raw);
+        var dg = extractStringVariable(raw, "DG_JS");
+        if(dg && dg.trim()){
+            return dg;
+        }
+
+        var sum = extractStringVariable(raw, "SUM_JS");
+        if(sum && sum.trim()){
+            return sum;
+        }
+
+        var rx = extractStringVariable(raw, "RX_JS");
+        if(rx && rx.trim()){
+            return rx;
         }
 
         if(raw.indexOf("webview1.") >= 0 || raw.indexOf("getSettings()") >= 0){
@@ -422,41 +583,81 @@ try {
         return raw;
     }
 
-    function patchLocationDetector(js){
-        /*
-          MAIN FIX:
-          Pasted overlay code usually checks location.href.
-          Browser tester me location.href = index.html hota hai.
-          Is patch se location.href target URL box se read hoga.
-        */
+    function patchCodeForHtmlTester(js){
         js = String(js || "");
 
+        /*
+          Main patch:
+          Tumhara overlay location.href check karta hai.
+          HTML tester me actual location.href index.html hota hai.
+          Isliye yaha target URL inject hota hai.
+        */
         js = js.replace(/window\.location\.href/g, "(window.__DG_TARGET_URL||window.location.href)");
         js = js.replace(/\blocation\.href\b/g, "(window.__DG_TARGET_URL||location.href)");
+
+        /*
+          Agar code only jaiclub33 detect karta ho, to jaiclub27 support bhi add karne ke liye
+          direct string patch helpful hai.
+        */
+        js = js.replace(/jaiclub33\.com/g, "jaiclub27.com");
+
+        /*
+          Kuch code me current URL direct window.location.toString() ya document.URL se check hota hai.
+        */
+        js = js.replace(/window\.location\.toString\(\)/g, "(window.__DG_TARGET_URL||window.location.toString())");
+        js = js.replace(/\bdocument\.URL\b/g, "(window.__DG_TARGET_URL||document.URL)");
+        js = js.replace(/\bdocument\.documentURI\b/g, "(window.__DG_TARGET_URL||document.documentURI)");
 
         return js;
     }
 
     function runCode(){
+        if(window.__DG_RUN_LOCK) return;
+        window.__DG_RUN_LOCK = true;
+
         try{
-            localStorage.setItem(CODE_KEY, codeBox.value || "");
+            var raw = codeBox.value || localStorage.getItem(CODE_KEY) || "";
 
-            var raw = codeBox.value || "";
-            var js = getRunnableJS(raw);
-            js = patchLocationDetector(js);
+            if(!raw.trim()){
+                throw new Error("Pehle PASTE CODE me apna overlay code paste karo.");
+            }
 
-            setRuntimeUrl(urlBox.value,false);
+            localStorage.setItem(CODE_KEY, raw);
+            window.__DG_LAST_RUN_RAW = raw;
+
+            setRuntimeUrl(urlBox.value, false);
+            buildFakeDom();
             removeOldOverlay();
+
+            var js = extractRunnableJS(raw);
+            js = patchCodeForHtmlTester(js);
 
             var fn = new Function(js);
             fn();
 
-            toast("Overlay run ho gaya. Detector URL: " + window.__DG_TARGET_URL);
+            toast("Overlay run ho gaya. Page: " + getPageName(window.__DG_TARGET_URL));
             codePanel.classList.remove("show");
+
         }catch(e){
             console.log(e);
             toast("Error: " + e.message);
         }
+
+        setTimeout(function(){
+            window.__DG_RUN_LOCK = false;
+        },500);
+    }
+
+    function scheduleAutoRun(){
+        clearTimeout(window.__dgAutoRunTimer);
+        window.__dgAutoRunTimer = setTimeout(function(){
+            try{
+                var savedCode = codeBox.value || localStorage.getItem(CODE_KEY) || "";
+                if(savedCode.trim()){
+                    runCode();
+                }
+            }catch(e){}
+        },500);
     }
 
     document.getElementById("saveUrlBtn").onclick = saveUrl;
@@ -489,11 +690,72 @@ try {
     document.getElementById("clearCodeBtn").onclick = function(){
         codeBox.value = "";
         localStorage.removeItem(CODE_KEY);
+        removeOldOverlay();
         toast("Code cleared");
     };
 
+    document.getElementById("applySimBtn").onclick = function(){
+        buildFakeDom();
+        localStorage.setItem(BAL_KEY, balanceBox.value || "500");
+        localStorage.setItem(PERIOD_KEY, periodBox.value || "12345");
+        if(autoRunBox.checked) scheduleAutoRun();
+        toast("Fake balance/period applied");
+    };
+
+    document.getElementById("lowBalBtn").onclick = function(){
+        balanceBox.value = "100";
+        buildFakeDom();
+        if(autoRunBox.checked) scheduleAutoRun();
+        toast("Low balance test: ₹100");
+    };
+
+    document.getElementById("goodBalBtn").onclick = function(){
+        balanceBox.value = "500";
+        buildFakeDom();
+        if(autoRunBox.checked) scheduleAutoRun();
+        toast("Good balance test: ₹500");
+    };
+
+    urlBox.addEventListener("input",function(){
+        setRuntimeUrl(urlBox.value, false);
+    });
+
+    balanceBox.addEventListener("input",function(){
+        buildFakeDom();
+    });
+
+    periodBox.addEventListener("input",function(){
+        buildFakeDom();
+    });
+
+    document.querySelectorAll(".routeBtn").forEach(function(btn){
+        btn.onclick = function(){
+            var u = btn.getAttribute("data-url");
+            setRuntimeUrl(u, true);
+            toast("Route selected: " + btn.innerText);
+        };
+    });
+
+    frame.addEventListener("load",function(){
+        /*
+          Iframe ke andar real route/balance read nahi hota.
+          Ye only visual website load ke liye hai.
+        */
+        buildFakeDom();
+    });
+
     var savedUrl = localStorage.getItem(URL_KEY) || "https://jaiclub27.com/#/register";
-    setRuntimeUrl(savedUrl,true);
+    var savedBal = localStorage.getItem(BAL_KEY) || "500";
+    var savedPeriod = localStorage.getItem(PERIOD_KEY) || "12345";
+
+    balanceBox.value = savedBal;
+    periodBox.value = savedPeriod;
+
+    codeBox.value = localStorage.getItem(CODE_KEY) || "";
+
+    setRuntimeUrl(savedUrl, true);
+    buildFakeDom();
+
 })();
 </script>
 
