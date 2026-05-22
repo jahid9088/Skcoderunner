@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sketchware Overlay Runtime Tester</title>
+
+<style>
+*{box-sizing:border-box}
+html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#020617;
+    font-family:Arial,Helvetica,sans-serif;
+}
+#topBar{
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    height:58px;
+    z-index:2147482500;
+    display:flex;
+    gap:6px;
+    align-items:center;
+    padding:7px;
+    background:linear-gradient(90deg,#020617,#082f49,#020617);
+    border-bottom:1px solid rgba(34,211,238,.35);
+}
+#urlBox{
+    flex:1;
+    height:40px;
+    border-radius:10px;
+    border:1px solid rgba(34,211,238,.45);
+    outline:none;
+    padding:0 10px;
+    background:#020617;
+    color:#e0faff;
+    font-size:12px;
+}
+.btn{
+    height:40px;
+    border:0;
+    border-radius:10px;
+    padding:0 10px;
+    font-size:11px;
+    font-weight:900;
+    cursor:pointer;
+    color:#02111d;
+    background:linear-gradient(135deg,#22d3ee,#00ff94);
+    white-space:nowrap;
+}
+.btn.dark{
+    color:#e0faff;
+    background:linear-gradient(135deg,#0f172a,#111827);
+    border:1px solid rgba(255,255,255,.16);
+}
+.btn.red{
+    color:#fff;
+    background:linear-gradient(135deg,#991b1b,#ef4444);
+}
+#routeBar{
+    position:fixed;
+    top:58px;
+    left:0;
+    right:0;
+    min-height:42px;
+    z-index:2147482400;
+    display:flex;
+    gap:5px;
+    align-items:center;
+    overflow-x:auto;
+    padding:5px 7px;
+    background:rgba(2,6,23,.92);
+    border-bottom:1px solid rgba(34,211,238,.25);
+}
+.routeBtn{
+    height:30px;
+    border:1px solid rgba(34,211,238,.32);
+    border-radius:999px;
+    padding:0 10px;
+    font-size:10px;
+    font-weight:900;
+    color:#dffcff;
+    background:#020617;
+    white-space:nowrap;
+}
+#siteFrame{
+    position:fixed;
+    top:100px;
+    left:0;
+    width:100%;
+    height:calc(100% - 100px);
+    border:0;
+    background:#fff;
+    z-index:1;
+}
+#codePanel{
+    position:fixed;
+    left:8px;
+    right:8px;
+    bottom:8px;
+    height:48%;
+    z-index:2147482600;
+    display:none;
+    flex-direction:column;
+    border-radius:16px;
+    overflow:hidden;
+    background:rgba(2,6,23,.97);
+    border:1px solid rgba(34,211,238,.45);
+    box-shadow:0 0 30px rgba(0,0,0,.65);
+}
+#codePanel.show{display:flex}
+#panelHead{
+    height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 10px;
+    background:linear-gradient(90deg,#082f49,#020617);
+    color:#e0faff;
+    font-size:12px;
+    font-weight:900;
+}
+#codeBox{
+    flex:1;
+    width:100%;
+    border:0;
+    outline:none;
+    resize:none;
+    padding:10px;
+    background:#020617;
+    color:#dffcff;
+    font-size:11px;
+    line-height:1.45;
+    font-family:Consolas,monospace;
+}
+#panelBtns{
+    min-height:48px;
+    display:flex;
+    gap:7px;
+    padding:6px;
+    background:#020617;
+}
+#toast{
+    position:fixed;
+    left:8px;
+    bottom:8px;
+    max-width:calc(100% - 16px);
+    z-index:2147483000;
+    display:none;
+    padding:9px 11px;
+    border-radius:12px;
+    color:#dffcff;
+    font-size:12px;
+    background:rgba(2,6,23,.94);
+    border:1px solid rgba(34,211,238,.45);
+}
+</style>
+</head>
+
+<body>
+
+<div id="topBar">
+    <input id="urlBox" value="https://jaiclub27.com/#/register">
+    <button class="btn" id="saveUrlBtn">SAVE URL</button>
+    <button class="btn dark" id="loadBtn">LOAD</button>
+    <button class="btn dark" id="pasteBtn">PASTE CODE</button>
+    <button class="btn" id="runTopBtn">RUN</button>
+</div>
+
+<div id="routeBar">
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/register">REGISTER</button>
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/login">LOGIN</button>
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/">HOME #/</button>
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/main">MAIN</button>
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/wallet/Recharge">RECHARGE</button>
+    <button class="routeBtn" data-url="https://jaiclub27.com/#/saasLottery/WinGo?gameCode=WinGo_30S&lottery=WinGo">WINGO 30S</button>
+</div>
+
+<iframe id="siteFrame" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+
+<div id="codePanel">
+    <div id="panelHead">
+        <span>Paste Sketchware onPageFinished / DG_JS Code</span>
+        <button class="btn red" id="closePanelBtn">CLOSE</button>
+    </div>
+
+    <textarea id="codeBox" placeholder='Yaha apna full Sketchware onPageFinished code paste karo.
+
+Example:
+String DG_JS =
+"(function dgBoot(){"+
+"try{"+
+"... overlay code ..."+
+"})();";
+
+try {
+    webview1.evaluateJavascript(DG_JS, null);
+} catch(Exception e) {}
+'></textarea>
+
+    <div id="panelBtns">
+        <button class="btn" id="saveCodeBtn">SAVE CODE</button>
+        <button class="btn" id="runCodeBtn">RUN CODE</button>
+        <button class="btn dark" id="loadCodeBtn">LOAD SAVED</button>
+        <button class="btn red" id="clearCodeBtn">CLEAR</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+    var URL_KEY = "sw_test_saved_url_fixed_v3";
+    var CODE_KEY = "sw_test_saved_code_fixed_v3";
+
+    var urlBox = document.getElementById("urlBox");
+    var frame = document.getElementById("siteFrame");
+    var codePanel = document.getElementById("codePanel");
+    var codeBox = document.getElementById("codeBox");
+    var toastBox = document.getElementById("toast");
+
+    function toast(msg){
+        toastBox.innerHTML = msg;
+        toastBox.style.display = "block";
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(function(){
+            toastBox.style.display = "none";
+        },3000);
+    }
+
+    function normalizeUrl(u){
+        u = String(u || "").trim();
+        if(!u) u = "https://jaiclub27.com/#/register";
+        if(!/^https?:\/\//i.test(u)) u = "https://" + u;
+        return u;
+    }
+
+    function setRuntimeUrl(u, loadFrame){
+        u = normalizeUrl(u);
+        urlBox.value = u;
+        window.__DG_TARGET_URL = u;
+
+        try{
+            history.replaceState(null, "", location.pathname + "?target=" + encodeURIComponent(u));
+        }catch(e){}
+
+        if(loadFrame){
+            frame.src = u;
+        }
+
+        try{
+            if(typeof window.updateApp === "function"){
+                window.dgHidden = "";
+                window.dgLastState = "";
+                setTimeout(window.updateApp,120);
+            }
+        }catch(e){}
+
+        return u;
+    }
+
+    function loadUrl(){
+        var u = setRuntimeUrl(urlBox.value, true);
+        toast("Loaded + detector URL set: " + u);
+    }
+
+    function saveUrl(){
+        var u = setRuntimeUrl(urlBox.value, true);
+        localStorage.setItem(URL_KEY,u);
+        toast("URL saved + detector fixed");
+    }
+
+    urlBox.addEventListener("input",function(){
+        setRuntimeUrl(urlBox.value,false);
+    });
+
+    document.querySelectorAll(".routeBtn").forEach(function(btn){
+        btn.onclick = function(){
+            var u = btn.getAttribute("data-url");
+            setRuntimeUrl(u,true);
+            toast("Route selected: " + btn.innerText);
+        };
+    });
+
+    function removeOldOverlay(){
+        try{
+            var old = document.getElementById("dragon-root");
+            if(old) old.remove();
+
+            var oldStyle = document.getElementById("dragon-style");
+            if(oldStyle) oldStyle.remove();
+
+            if(window.__dgTimer){
+                clearInterval(window.__dgTimer);
+                window.__dgTimer = null;
+            }
+
+            if(window.__dgScanTimer){
+                clearInterval(window.__dgScanTimer);
+                window.__dgScanTimer = null;
+            }
+        }catch(e){}
+    }
+
+    function parseJavaStringAt(src,start){
+        var i = start + 1;
+        var out = "";
+
+        while(i < src.length){
+            var ch = src[i];
+
+            if(ch === "\\"){
+                var n = src[i+1];
+
+                if(n === "n"){ out += "\n"; i += 2; continue; }
+                if(n === "r"){ out += "\r"; i += 2; continue; }
+                if(n === "t"){ out += "\t"; i += 2; continue; }
+                if(n === "b"){ out += "\b"; i += 2; continue; }
+                if(n === "f"){ out += "\f"; i += 2; continue; }
+                if(n === '"'){ out += '"'; i += 2; continue; }
+                if(n === "'"){ out += "'"; i += 2; continue; }
+                if(n === "\\"){ out += "\\"; i += 2; continue; }
+
+                out += n || "";
+                i += 2;
+                continue;
+            }
+
+            if(ch === '"'){
+                return { value: out, next: i + 1 };
+            }
+
+            out += ch;
+            i++;
+        }
+
+        return { value: out, next: i };
+    }
+
+    function extractDGJSFromJava(raw){
+        var src = String(raw || "");
+        var keyIndex = src.indexOf("String DG_JS");
+
+        if(keyIndex < 0){
+            keyIndex = src.indexOf("final String DG_JS");
+        }
+
+        if(keyIndex < 0){
+            throw new Error("String DG_JS nahi mila. Sirf JS paste hai to direct run hoga.");
+        }
+
+        var equalIndex = src.indexOf("=", keyIndex);
+
+        if(equalIndex < 0){
+            throw new Error("DG_JS assignment '=' nahi mila.");
+        }
+
+        var i = equalIndex + 1;
+        var out = "";
+        var gotAnyString = false;
+
+        while(i < src.length){
+            while(i < src.length && /\s/.test(src[i])) i++;
+
+            if(src[i] === ";"){
+                break;
+            }
+
+            if(src[i] === "+"){
+                i++;
+                continue;
+            }
+
+            if(src[i] === '"'){
+                var parsed = parseJavaStringAt(src,i);
+                out += parsed.value;
+                i = parsed.next;
+                gotAnyString = true;
+                continue;
+            }
+
+            if(src.slice(i,i+2) === "//"){
+                while(i < src.length && src[i] !== "\n") i++;
+                continue;
+            }
+
+            if(src.slice(i,i+2) === "/*"){
+                var endComment = src.indexOf("*/",i+2);
+                i = endComment >= 0 ? endComment + 2 : src.length;
+                continue;
+            }
+
+            i++;
+        }
+
+        if(!gotAnyString || !out.trim()){
+            throw new Error("DG_JS string empty ya invalid hai.");
+        }
+
+        return out;
+    }
+
+    function getRunnableJS(raw){
+        raw = String(raw || "").trim();
+
+        if(!raw){
+            throw new Error("Code box empty hai.");
+        }
+
+        if(raw.indexOf("String DG_JS") >= 0 || raw.indexOf("final String DG_JS") >= 0){
+            return extractDGJSFromJava(raw);
+        }
+
+        if(raw.indexOf("webview1.") >= 0 || raw.indexOf("getSettings()") >= 0){
+            throw new Error("Java WebView code mila, lekin String DG_JS nahi mila. Full code paste karo jisme String DG_JS ho.");
+        }
+
+        return raw;
+    }
+
+    function patchLocationDetector(js){
+        /*
+          MAIN FIX:
+          Pasted overlay code usually checks location.href.
+          Browser tester me location.href = index.html hota hai.
+          Is patch se location.href target URL box se read hoga.
+        */
+        js = String(js || "");
+
+        js = js.replace(/window\.location\.href/g, "(window.__DG_TARGET_URL||window.location.href)");
+        js = js.replace(/\blocation\.href\b/g, "(window.__DG_TARGET_URL||location.href)");
+
+        return js;
+    }
+
+    function runCode(){
+        try{
+            localStorage.setItem(CODE_KEY, codeBox.value || "");
+
+            var raw = codeBox.value || "";
+            var js = getRunnableJS(raw);
+            js = patchLocationDetector(js);
+
+            setRuntimeUrl(urlBox.value,false);
+            removeOldOverlay();
+
+            var fn = new Function(js);
+            fn();
+
+            toast("Overlay run ho gaya. Detector URL: " + window.__DG_TARGET_URL);
+            codePanel.classList.remove("show");
+        }catch(e){
+            console.log(e);
+            toast("Error: " + e.message);
+        }
+    }
+
+    document.getElementById("saveUrlBtn").onclick = saveUrl;
+    document.getElementById("loadBtn").onclick = loadUrl;
+
+    document.getElementById("pasteBtn").onclick = function(){
+        codePanel.classList.add("show");
+        if(!codeBox.value){
+            codeBox.value = localStorage.getItem(CODE_KEY) || "";
+        }
+    };
+
+    document.getElementById("closePanelBtn").onclick = function(){
+        codePanel.classList.remove("show");
+    };
+
+    document.getElementById("saveCodeBtn").onclick = function(){
+        localStorage.setItem(CODE_KEY, codeBox.value || "");
+        toast("Code saved");
+    };
+
+    document.getElementById("runCodeBtn").onclick = runCode;
+    document.getElementById("runTopBtn").onclick = runCode;
+
+    document.getElementById("loadCodeBtn").onclick = function(){
+        codeBox.value = localStorage.getItem(CODE_KEY) || "";
+        toast("Saved code loaded");
+    };
+
+    document.getElementById("clearCodeBtn").onclick = function(){
+        codeBox.value = "";
+        localStorage.removeItem(CODE_KEY);
+        toast("Code cleared");
+    };
+
+    var savedUrl = localStorage.getItem(URL_KEY) || "https://jaiclub27.com/#/register";
+    setRuntimeUrl(savedUrl,true);
+})();
+</script>
+
+</body>
+</html>
